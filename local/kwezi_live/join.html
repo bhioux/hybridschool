@@ -1,0 +1,153 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Live Class - Kwezi Learn</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 0;
+        font-family: "Inter", sans-serif;
+        background: #1a1a1a;
+      }
+      #meet {
+        width: 100vw;
+        height: 100vh;
+      }
+      .loading {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        color: white;
+        font-size: 18px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="loading" id="loading">Loading video conference...</div>
+    <div id="meet"></div>
+
+    <script src="https://meet.jit.si/external_api.js"></script>
+    <script>
+      // Get parameters from URL
+      const urlParams = new URLSearchParams(window.location.search);
+      const roomId = urlParams.get("room");
+      const userName = urlParams.get("name");
+      const userEmail = urlParams.get("email");
+      const role = urlParams.get("role") || "participant";
+      const domain = urlParams.get("domain") || "meet.jit.si";
+
+      if (!roomId) {
+        alert("Invalid room ID");
+        window.close();
+      }
+
+      // Jitsi Meet configuration
+      const options = {
+        roomName: roomId,
+        width: "100%",
+        height: "100%",
+        parentNode: document.querySelector("#meet"),
+        configOverwrite: {
+          startWithAudioMuted: false,
+          startWithVideoMuted: false,
+          enableWelcomePage: false,
+          prejoinPageEnabled: false,
+          disableDeepLinking: true,
+        },
+        interfaceConfigOverwrite: {
+          TOOLBAR_BUTTONS: [
+            "microphone",
+            "camera",
+            "closedcaptions",
+            "desktop",
+            "fullscreen",
+            "fodeviceselection",
+            "hangup",
+            "profile",
+            "chat",
+            "recording",
+            "livestreaming",
+            "etherpad",
+            "sharedvideo",
+            "settings",
+            "raisehand",
+            "videoquality",
+            "filmstrip",
+            "feedback",
+            "stats",
+            "shortcuts",
+            "tileview",
+            "videobackgroundblur",
+            "download",
+            "help",
+            "mute-everyone",
+          ],
+          SHOW_JITSI_WATERMARK: false,
+          SHOW_WATERMARK_FOR_GUESTS: false,
+          DEFAULT_BACKGROUND: "#1a1a1a",
+        },
+        userInfo: {
+          displayName: userName,
+          email: userEmail,
+        },
+      };
+
+      // Initialize Jitsi
+      const api = new JitsiMeetExternalAPI(domain, options);
+
+      // Hide loading
+      document.getElementById("loading").style.display = "none";
+
+      // Event listeners
+      api.addEventListener("videoConferenceJoined", function (event) {
+        console.log("User joined:", event);
+        // Send attendance to server
+        recordAttendance("join");
+      });
+
+      api.addEventListener("videoConferenceLeft", function (event) {
+        console.log("User left:", event);
+        // Send attendance to server
+        recordAttendance("leave");
+        // Close window after leaving
+        setTimeout(() => window.close(), 1000);
+      });
+
+      api.addEventListener("participantJoined", function (event) {
+        console.log("Participant joined:", event);
+      });
+
+      api.addEventListener("participantLeft", function (event) {
+        console.log("Participant left:", event);
+      });
+
+      // Record attendance function
+      function recordAttendance(action) {
+        const sessionId = urlParams.get("session");
+        if (!sessionId) return;
+
+        fetch(
+          window.location.origin + "/local/kwezi_live/ajax/attendance.php",
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              session_id: sessionId,
+              action: action,
+            }),
+          },
+        );
+      }
+
+      // Prevent page refresh
+      window.addEventListener("beforeunload", function (e) {
+        recordAttendance("leave");
+      });
+    </script>
+  </body>
+</html>

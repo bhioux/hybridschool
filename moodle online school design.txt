@@ -1,0 +1,541 @@
+Below is a **complete AI-ready system design specification** for a **custom Moodle-based subscription learning platform** with:
+
+* Teacher subscription & approval model
+* Student monthly subscription by class/category
+* Proctored quizzes (custom-built)
+* Real-time video conferencing (free integration)
+* Automated payment + teacher payout system
+* Fully custom theme + custom plugins
+* Modern SaaS-style UI
+
+This is written for direct use by:
+
+* AI coding assistants
+* Moodle developers
+* DevOps engineers
+* Product teams
+
+---
+
+# PROJECT SPECIFICATION
+
+# Custom Subscription-Based Moodle Learning Platform
+
+## Working Name:
+
+Kwezi Learn Platform
+
+---
+
+# 1. CORE ARCHITECTURE OVERVIEW
+
+Base System:
+
+* Moodle (latest LTS)
+* PHP 8+
+* MySQL 8+
+* Redis (caching + session)
+* Nginx
+
+Architecture Model:
+
+* Modular Moodle Plugin Architecture
+* Custom Theme
+* Custom Local Plugins
+* Custom Payment & Subscription Engine
+* External Free Video API Integration
+* Microservice-ready (future scalable)
+
+Deployment Model:
+
+* Single tenant
+* Scalable via load balancing
+
+---
+
+# 2. SYSTEM ACTORS
+
+1. Super Admin
+2. Platform Admin
+3. Teacher (Subscribed/Approved Instructor)
+4. Student (Subscription-based learner)
+
+---
+
+# 3. CORE BUSINESS MODEL
+
+Students:
+
+* Subscribe monthly
+* Subscription tied to category/class
+* Auto-renew option
+* Access content only if subscription active
+
+Teachers:
+
+* Apply to teach
+* Pay platform subscription fee (optional model)
+* Get approved
+* Assigned to classes OR students
+* Earn payout based on:
+
+  * Hours taught
+  * Class size
+  * Subscription revenue share
+
+---
+
+# 4. CORE MODULES (CUSTOM BUILT)
+
+All plugins must be custom Moodle plugins.
+
+Custom Plugin Types:
+
+/local/
+/mod/
+/blocks/
+/theme/
+/payment/
+/enrol/
+
+---
+
+# 5. DATABASE DESIGN (HIGH-LEVEL EXTENSIONS)
+
+## 5.1 teacher_applications (Custom Table)
+
+* id
+* user_id
+* qualifications
+* resume_path
+* status (pending/approved/rejected)
+* reviewed_by
+* created_at
+
+---
+
+## 5.2 teacher_profiles
+
+* id
+* user_id
+* hourly_rate
+* bio
+* subjects
+* rating
+* status (active/suspended)
+
+---
+
+## 5.3 student_subscriptions
+
+* id
+* user_id
+* category_id
+* plan_id
+* start_date
+* end_date
+* status (active/expired/cancelled)
+* auto_renew (boolean)
+
+---
+
+## 5.4 subscription_plans
+
+* id
+* category_id
+* price
+* duration (monthly default)
+* max_classes
+* max_live_hours
+
+---
+
+## 5.5 teacher_assignments
+
+* id
+* teacher_id
+* category_id
+* max_students
+* active_students_count
+
+---
+
+## 5.6 class_sessions
+
+* id
+* teacher_id
+* course_id
+* start_time
+* end_time
+* duration_minutes
+* video_room_id
+* attendance_count
+
+---
+
+## 5.7 teacher_earnings
+
+* id
+* teacher_id
+* session_id
+* calculated_amount
+* payout_status
+* created_at
+
+---
+
+# 6. SUBSCRIPTION ENGINE (CUSTOM ENROLMENT PLUGIN)
+
+Create:
+enrol_kwezi_subscription
+
+Features:
+
+* Restrict course access based on subscription status
+* Auto-expire access
+* Webhook-based renewal
+* Cron-based validation
+* Grace period support
+
+Rules:
+
+* Student cannot access content if subscription expired
+* Students can upgrade plan
+
+---
+
+# 7. TEACHER APPLICATION & APPROVAL WORKFLOW
+
+1. Teacher registers
+2. Applies via Teacher Application form
+3. Uploads credentials
+4. Admin reviews
+5. If approved:
+
+   * Role updated to Teacher
+   * Profile activated
+6. Admin assigns teacher to:
+
+   * Specific category OR
+   * Specific courses
+
+---
+
+# 8. STUDENT SUBSCRIPTION WORKFLOW
+
+1. Student registers
+2. Chooses category/class
+3. Selects subscription plan
+4. Makes payment
+5. Subscription activated
+6. Enrolment automatically applied
+
+---
+
+# 9. PAYMENT SYSTEM (CUSTOM PAYMENT GATEWAY PLUGIN)
+
+Plugin:
+payment_kwezi
+
+Capabilities:
+
+* Stripe API integration (free tier)
+* PayPal integration
+* Local payment gateway API support
+* Webhook listener
+* Recurring billing support
+* Refund handling
+
+Security:
+
+* Signature verification
+* PCI compliant (tokenized payments)
+* Payment logs
+
+---
+
+# 10. TEACHER PAYOUT SYSTEM
+
+Earnings Model Options:
+
+Option A:
+Per hour taught
+
+Option B:
+Revenue share (% of subscription revenue)
+
+Option C:
+Hybrid (hourly + bonus per student)
+
+Calculation Engine:
+Cron job calculates:
+
+teacher_earning =
+(hourly_rate × duration_hours)
+
+* (bonus_per_student × attendance_count)
+
+Admin approves payouts.
+Export to CSV.
+Stripe Connect payout integration optional.
+
+---
+
+# 11. PROCTORED QUIZ SYSTEM (CUSTOM MODULE)
+
+Custom mod:
+mod_kwezi_proctorquiz
+
+Features:
+
+1. Webcam Monitoring
+
+   * Real-time face detection (TensorFlow.js)
+   * Tab switching detection
+   * Multiple face detection warning
+   * Audio monitoring for noise
+
+2. Screen Monitoring
+
+   * Screen recording (optional)
+   * Fullscreen enforcement
+
+3. Violation Logs
+
+   * Event log table
+   * Timestamped violations
+
+4. AI Behavior Detection
+
+   * Face absence detection
+   * Suspicious movement detection
+
+5. Report Summary
+
+   * Risk score per attempt
+   * Violation breakdown
+
+Security:
+
+* Disable right click
+* Disable copy paste
+* Prevent tab switch
+
+---
+
+# 12. REAL-TIME VIDEO CONFERENCE (FREE INTEGRATION)
+
+Recommended:
+Jitsi Meet (Open-source, free)
+
+Integration Approach:
+
+* Self-hosted Jitsi server OR
+* Public Jitsi API (if scale is small)
+
+Plugin:
+local_kwezi_live
+
+Features:
+
+* Auto-create meeting rooms
+* Role-based access
+* Attendance capture
+* Recording support
+* Chat logging
+* Session duration tracking
+
+Room Naming Convention:
+courseID-sessionID-randomHash
+
+Attendance:
+Auto-log student join time
+Auto-log leave time
+
+---
+
+# 13. MODERN UI/UX DESIGN SPECIFICATION
+
+Custom Theme:
+theme_kwezi_modern
+
+Design Style:
+
+* Modern SaaS
+* Clean
+* Rounded cards
+* Subtle shadows
+* Gradient accents
+* Smooth animations
+* Minimalist
+
+Color Palette:
+Primary: Indigo (#4F46E5)
+Accent: Cyan (#06B6D4)
+Background: #F8FAFC
+Dark Mode optional
+
+Typography:
+Headings: Poppins
+Body: Inter
+
+UI Features:
+
+* Dashboard analytics
+* Live class indicator
+* Subscription status badge
+* Progress charts
+* Mobile responsive
+
+---
+
+# 14. DASHBOARDS
+
+## Student Dashboard
+
+* Active subscription
+* Next live class
+* Completed sessions
+* Quiz performance
+* Payment history
+
+## Teacher Dashboard
+
+* Assigned classes
+* Upcoming sessions
+* Active students
+* Earnings summary
+* Performance analytics
+
+## Admin Dashboard
+
+* Total subscriptions
+* Revenue chart
+* Teacher earnings
+* Active classes
+* System health
+
+---
+
+# 15. PERFORMANCE & SCALABILITY
+
+Requirements:
+
+* 1000+ concurrent users
+* Redis session store
+* CDN for media
+* Database indexing
+* Background queue workers
+* Horizontal scaling ready
+
+---
+
+# 16. SECURITY REQUIREMENTS
+
+* Enforce HTTPS
+* JWT for API endpoints
+* Role-based access control
+* Rate limiting
+* Secure file upload
+* Audit logging
+* Anti-cheat proctoring logs encrypted
+
+---
+
+# 17. CRON JOBS
+
+* Subscription validation
+* Payment reconciliation
+* Teacher earning calculation
+* Expired subscription cleanup
+* Session auto-close
+
+---
+
+# 18. DEVOPS DEPLOYMENT
+
+Production Stack:
+
+* Ubuntu
+* Nginx
+* PHP-FPM
+* MySQL
+* Redis
+* Supervisor
+* Jitsi Server (optional self-host)
+
+CI/CD:
+
+* Git repository
+* Staging environment
+* Automated test pipeline
+* Zero-downtime deployment
+
+---
+
+# 19. ANALYTICS & REPORTING
+
+Reports:
+
+Admin:
+
+* Revenue by category
+* Teacher performance
+* Student retention rate
+* Quiz violation reports
+
+Teacher:
+
+* Attendance rate
+* Earnings
+* Student engagement
+
+Student:
+
+* Learning progress
+* Subscription usage
+
+Export:
+
+* CSV
+* PDF
+
+---
+
+# 20. FUTURE SCALABILITY
+
+* AI auto-grading
+* AI tutor assistant
+* Mobile app (Flutter)
+* Multi-language support
+* Multi-currency support
+
+---
+
+# FINAL SYSTEM SUMMARY
+
+This system provides:
+
+* Subscription-based LMS
+* Teacher marketplace model
+* Automated revenue engine
+* Custom proctored exam engine
+* Free live conferencing integration
+* Modern SaaS UI
+* Full financial management layer
+* Enterprise-grade scalability
+
+---
+
+If you want next, I can generate:
+
+* Folder structure for custom Moodle plugins
+* Database migration blueprint
+* Proctoring technical deep dive
+* Payment engine flow diagram
+* Full execution roadmap (phase by phase)
+* Revenue model optimization strategy
+* Infrastructure sizing guide
+
+Tell me what you want next.
+

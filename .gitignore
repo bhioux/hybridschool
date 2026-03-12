@@ -1,0 +1,64 @@
+# =============================================================================
+# Sensitive / Secret files
+# =============================================================================
+
+# Environment variables (contains DB passwords, admin credentials, API keys)
+.env
+!.env.example
+
+# Moodle configuration (contains DB host, user, password, secret salt)
+moodle/config.php
+moodle/public/config.php
+
+# =============================================================================
+# Moodle runtime data
+# =============================================================================
+
+# Moodle data directory (user uploads, sessions, cache, temp files)
+moodledata/
+
+# =============================================================================
+# Docker local overrides
+# =============================================================================
+
+# Local Docker overrides may contain host-specific paths or credentials
+docker-compose.override.yml
+
+# =============================================================================
+# Dependencies
+# =============================================================================
+
+# Composer vendor directory
+moodle/vendor/
+vendor/
+
+# Node.js dependencies
+node_modules/
+moodle/node_modules/
+
+# =============================================================================
+# Build artifacts
+# =============================================================================
+
+moodle/public/lib/yuilib/*/build/
+moodle/public/admin/tool/componentlibrary/docs/
+moodle/jsdoc/
+
+# =============================================================================
+# IDE / Editor files
+# =============================================================================
+
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# =============================================================================
+# Logs & temp files
+# =============================================================================
+
+*.log
+/tmp/
